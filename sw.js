@@ -1,8 +1,8 @@
-/* Service worker de Cárnicos (v1.3.5): guarda la app en el teléfono para que
+/* Service worker de Cárnicos (v1.3.6): guarda la app en el teléfono para que
    abra sin internet. La app es un solo archivo (index.html) y los datos viven
    en el teléfono, así que con guardar ese archivo basta. La app ya lo
    registra sola con navigator.serviceWorker.register("./sw.js"). */
-var CACHE = "carnicos-v1.3.5";
+var CACHE = "carnicos-v1.3.6";
 var SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", function (e) {
