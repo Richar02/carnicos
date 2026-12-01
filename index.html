@@ -187,22 +187,22 @@ a { color: var(--brand); }
   border-radius: var(--r);
   box-shadow: var(--shadow);
   border: 1px solid rgba(230,217,206,.7);
-  padding: 12px;
+  padding: 14px;
   text-align: left;
-  min-height: 118px;
+  min-height: 144px;
   display: flex; flex-direction: column; gap: 2px;
   position: relative;
   transition: transform .08s ease;
 }
 .pcard:active { transform: scale(.97); }
-.pcard .em { display: flex; width: 2.3rem; height: 2.3rem; line-height: 1; }
+.pcard .em { display: flex; width: 2.9rem; height: 2.9rem; line-height: 1; }
 .pcard .em .ico-prod { width: 100%; height: 100%; }
-.pcard .nm { font-weight: 750; font-size: .95rem; letter-spacing: -.02em; margin-top: 4px; }
-.pcard .pr { font-size: .75rem; color: var(--muted); }
-.pcard .px { font-weight: 750; font-size: 1.02rem; margin-top: auto; padding-top: 6px; }
-.pcard .st { font-size: .72rem; font-weight: 700; }
+.pcard .nm { font-weight: 750; font-size: 1.12rem; letter-spacing: -.02em; margin-top: 4px; }
+.pcard .pr { font-size: .85rem; color: var(--muted); }
+.pcard .px { font-weight: 750; font-size: 1.22rem; margin-top: auto; padding-top: 6px; }
+.pcard .st { font-size: .85rem; font-weight: 700; }
 .pcard .st.ok { color: var(--green); }
-.pcard .st.low { color: var(--amber); }
+.pcard .st.low { color: var(--red); }
 .pcard .st.out { color: var(--red); }
 .pcard.out { opacity: .72; }
 .pcard.out::after {
@@ -301,16 +301,16 @@ a { color: var(--brand); }
 /* stepper */
 .stepper { display: flex; align-items: center; gap: 10px; }
 .stepper .sb {
-  width: 56px; height: 56px; border-radius: 16px;
+  width: 64px; height: 64px; border-radius: 16px;
   background: var(--brand-s); color: var(--brand);
-  font-size: 1.8rem; font-weight: 700;
+  font-size: 2rem; font-weight: 700;
   display: grid; place-items: center; line-height: 1;
   flex-shrink: 0;
 }
 .stepper .sb:active { background: var(--brand); color: #fff; }
 .stepper input {
-  flex: 1; text-align: center; font-size: 1.6rem; font-weight: 750;
-  min-height: 56px; border: 1.5px solid var(--line); border-radius: 16px;
+  flex: 1; text-align: center; font-size: 1.9rem; font-weight: 750;
+  min-height: 64px; border: 1.5px solid var(--line); border-radius: 16px;
   background: var(--surface);
 }
 
@@ -397,7 +397,8 @@ a { color: var(--brand); }
   margin: 8px 0 14px;
 }
 .sheet-total .l { font-weight: 650; opacity: .9; }
-.sheet-total .v { font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; }
+.sheet-total .v { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; }
+.sheet .cambio { font-size: 1.3rem; font-weight: 750; color: var(--ink); margin-top: 6px; }
 
 /* confirm */
 .dialog {
@@ -2588,7 +2589,7 @@ if (typeof module !== "undefined" && module.exports) {
 
   var C = {};
 
-  C.VERSION = "1.3.6";
+  C.VERSION = "1.3.7";
   C.STORAGE_KEY = "carnicos_app_v1";
   C.TZ = "America/Havana";
 
@@ -4507,7 +4508,8 @@ if (typeof module !== "undefined" && module.exports) {
     db: null, page: "inicio", periodo: "hoy", fecha: null,
     sheet: null, toast: null, confirm: null, installEvt: null,
     cajaDenoms: null, cajaNotas: "", cajaFecha: null,
-    verAgotados: false /* v1.3: en Vender, los agotados se ocultan por defecto */
+    verAgotados: false, /* v1.3: en Vender, los agotados se ocultan por defecto */
+    verDetalle: false /* v1.3.7: en Inicio, el Detalle va plegado por defecto */
   };
   var toastTimer = null;
   var $app;
@@ -4728,6 +4730,8 @@ if (typeof module !== "undefined" && module.exports) {
     h += kpi("Ganancia neta", C.fmtMoney(r.gananciaNeta), "menos gastos y mermas", r.gananciaNeta >= 0 ? "green" : "red", "kpi-neta");
     h += kpi("Margen neto", C.fmtPct(r.margenNeto), "bruto " + C.fmtPct(r.margenBruto), "", "kpi-margen");
     h += "</div>";
+    /* v1.3.7: botón grande para ir a Vender sin bajar por el menú. */
+    h += "<button class='btn btn-brand' data-act='go' data-to='vender' data-testid='ir-vender' style='margin-bottom:12px'>Vender</button>";
     /* v1.3: ¿Cuánto tengo ahora? Se recalcula en cada render, así que cambia
        solo con cada venta, compra, gasto, retiro o cobro. */
     var din = C.dineroAhora(db);
@@ -4737,23 +4741,29 @@ if (typeof module !== "undefined" && module.exports) {
     h += fila("Mercancía en stock (a costo)", C.fmtMoney(din.stockCosto));
     h += "<div class='tot'><span>Total del negocio</span><span>" + C.fmtMoney(din.total) + "</span></div>";
     h += "</div>";
-     if (!din.cajaConfirmada) {
+    /* v1.3.7: la caja inicial solo se muestra mientras no está confirmada;
+       una vez confirmada no vuelve a aparecer en Inicio. */
+    if (!din.cajaConfirmada) {
       h += "<div class='fld'><label>Caja inicial (por confirmar)</label>" +
         "<input type='number' min='0' step='1' value='" + C.esc(din.base) + "' data-act='caja-inicial-input' data-testid='caja-inicial-input'>" +
         "<button class='btn btn-brand mt' data-act='confirmar-caja-inicial'>Confirmar caja inicial</button></div>";
-    } else {
-      h += "<p class='small mb'>Caja inicial confirmada: " + C.fmtMoney(din.base) + (din.desdeBase ? " (" + C.fmtFechaCorta(din.desdeBase) + ")" : "") +
-        ". <button class='linkish' data-act='cambiar-caja-inicial'>Cambiar</button></p>";
     }
     h += "</div>";
-    h += "<div class='card'><h3>Detalle</h3><div class='flujo'>";
-    h += fila("Costo de lo vendido", C.fmtMoney(r.cogs));
-    h += fila("Gastos", C.fmtMoney(r.gastos));
-    h += fila("Pérdida por mermas", C.fmtMoney(r.mermaPerdida));
-    h += fila("Compras del período", C.fmtMoney(r.compras));
-    if (r.aportes) h += fila("Aportes", C.fmtMoney(r.aportes));
-    if (r.retiros) h += fila("Retiros", C.fmtMoney(r.retiros));
-    h += "</div></div>";
+    /* v1.3.7: Detalle plegado por defecto para que Inicio siga minimal; se
+       abre con un toque en el botón. */
+    h += "<div class='card' data-testid='detalle-card'><div class='card-h'><h3>Detalle</h3>" +
+      "<button class='linkish' data-act='toggle-detalle' data-testid='toggle-detalle'>" + (state.verDetalle ? "Ocultar \u25b4" : "Ver \u25b8") + "</button></div>";
+    if (state.verDetalle) {
+      h += "<div class='flujo'>";
+      h += fila("Costo de lo vendido", C.fmtMoney(r.cogs));
+      h += fila("Gastos", C.fmtMoney(r.gastos));
+      h += fila("Pérdida por mermas", C.fmtMoney(r.mermaPerdida));
+      h += fila("Compras del período", C.fmtMoney(r.compras));
+      if (r.aportes) h += fila("Aportes", C.fmtMoney(r.aportes));
+      if (r.retiros) h += fila("Retiros", C.fmtMoney(r.retiros));
+      h += "</div>";
+    }
+    h += "</div>";
     if (alertas.length) {
       h += "<div class='card'><div class='card-h'><h3>Hay que reponer</h3>" +
         "<button class='linkish' data-act='go' data-to='inventario'>Ver todo</button></div>";
@@ -4827,6 +4837,9 @@ if (typeof module !== "undefined" && module.exports) {
     } else {
       h += "<div class='btn-row' style='margin:4px 0 8px'><button class='btn btn-soft' data-act='repetir-venta' data-testid='repetir-venta' disabled>Repetir última venta</button></div>";
     }
+    /* v1.3.7: venta rápida del picadillo (lo que más se vende): abre la ficha
+       con cantidad 1 y el precio vigente; no registra nada sola. */
+    h += "<div style='margin:4px 0 8px'><button class='btn btn-brand' data-act='venta-rapida-picadillo' data-testid='venta-rapida-picadillo'>Picadillo 1 lb · venta rápida</button></div>";
     h += "<h3 class='dg' style='margin-top:0'>Toca un producto</h3>";
     /* La porción de café se muestra aunque tenga 0 vasos, si quedan paquetes
        sellados para abrir: desde su ficha se abre 1 paquete (15 vasos). */
@@ -5320,7 +5333,7 @@ if (typeof module !== "undefined" && module.exports) {
          encontraba dónde poner el cambio y no salía nada. */
       if (paga > 0) {
         var cam = paga - total;
-        h += cam >= 0 ? "<div class='help'>Cambio: <strong>" + C.fmtMoney(cam) + "</strong></div>" : "<div class='help'>Falta " + C.fmtMoney(-cam) + "</div>";
+        h += cam >= 0 ? "<div class='help cambio' data-testid='venta-cambio'>Cambio: <strong>" + C.fmtMoney(cam) + "</strong></div>" : "<div class='help cambio' data-testid='venta-cambio'>Falta " + C.fmtMoney(-cam) + "</div>";
       } else {
         h += "<div class='help'>Escribe con cuánto te pagan y aquí sale el cambio.</div>";
       }
@@ -5550,6 +5563,13 @@ if (typeof module !== "undefined" && module.exports) {
       render();
       return;
     }
+    if (act === "venta-rapida-picadillo") {
+      /* v1.3.7: abre la ficha del picadillo con cantidad 1 y el precio
+         vigente de hoy (openVenta ya lo pone); no registra la venta sola. */
+      if (!C.vivos(state.db.productos).some(function (p) { return p.codigo === "PIC1"; })) { toast("El picadillo no está en la lista"); return; }
+      openVenta("PIC1");
+      return;
+    }
     if (act === "abrir-paquete-cafe") {
       /* Guardar primero lo que ya escribió en la ficha (cantidad, nota...),
          si no al re-render se perdería. */
@@ -5630,6 +5650,7 @@ if (typeof module !== "undefined" && module.exports) {
       return;
     }
     if (act === "toggle-agotados") { state.verAgotados = !state.verAgotados; render(); return; }
+    if (act === "toggle-detalle") { state.verDetalle = !state.verDetalle; render(); return; }
     if (act === "confirmar-caja-inicial") {
       var inpC = $app.querySelector("[data-act=caja-inicial-input]");
       var valC = inpC ? Number(inpC.value) : NaN;
@@ -5808,7 +5829,7 @@ if (typeof module !== "undefined" && module.exports) {
         var el = pagaHelp.parentNode.querySelector(".help");
         if (!el) { /* v1.3.4: si la ficha se abrió antes del arreglo, crea el aviso */
           el = document.createElement("div");
-          el.className = "help";
+          el.className = "help cambio";
           pagaHelp.parentNode.appendChild(el);
         }
         if (paga > 0) {
